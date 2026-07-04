@@ -57,4 +57,4 @@ El pipeline de GitHub Actions incluye un job `DAST ZAP baseline` que:
 - Ejecuta OWASP ZAP baseline contra frontend y backend.
 - Publica reportes HTML, JSON y Markdown como artefactos del workflow.
 
-La ejecucion usa `-I` para que los hallazgos pasivos iniciales queden como evidencia revisable sin bloquear el pipeline por warnings. Cuando el equipo revise los falsos positivos, se puede endurecer el gate removiendo `-I` o agregando reglas especificas.
+La ejecucion usa `-I` y guarda logs/exit codes para que los hallazgos pasivos iniciales queden como evidencia revisable sin bloquear el pipeline por warnings. Cuando el equipo revise los falsos positivos, se puede endurecer el gate removiendo `-I` o haciendo fallar el job si los archivos `.exitcode` son distintos de `0`.

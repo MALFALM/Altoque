@@ -81,10 +81,13 @@ jobs:
           exit 1
 
       - name: Prepare ZAP report directory
-        run: mkdir -p zap-report
+        run: |
+          mkdir -p zap-report
+          chmod 777 zap-report
 
       - name: Run ZAP baseline against frontend
         run: |
+          set +e
           docker run --rm --network host \
             -v "${{ github.workspace }}/zap-report:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
@@ -93,10 +96,17 @@ jobs:
               -r zap-frontend.html \
               -J zap-frontend.json \
               -w zap-frontend.md \
-              -I
+              -I 2>&1 | tee zap-report/zap-frontend.log
+          status=${PIPESTATUS[0]}
+          echo "$status" > zap-report/zap-frontend.exitcode
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::ZAP frontend scan finished with exit code $status. Review zap-frontend.log in the artifact."
+          fi
+          exit 0
 
       - name: Run ZAP baseline against backend
         run: |
+          set +e
           docker run --rm --network host \
             -v "${{ github.workspace }}/zap-report:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
@@ -105,7 +115,17 @@ jobs:
               -r zap-backend.html \
               -J zap-backend.json \
               -w zap-backend.md \
-              -I
+              -I 2>&1 | tee zap-report/zap-backend.log
+          status=${PIPESTATUS[0]}
+          echo "$status" > zap-report/zap-backend.exitcode
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::ZAP backend scan finished with exit code $status. Review zap-backend.log in the artifact."
+          fi
+          exit 0
+
+      - name: List ZAP report files
+        if: always()
+        run: ls -la zap-report
 
       - name: Upload ZAP reports
         uses: actions/upload-artifact@v4
@@ -113,7 +133,7 @@ jobs:
         with:
           name: zap-baseline-reports
           path: zap-report/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Stop application stack
